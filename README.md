@@ -1,5 +1,5 @@
-# Академия супергероев
+# Academia de superhéroes
 
-Домашний тренажёр английского для ребёнка 7 лет, с нуля. Миссия 1: цвета на слух.
+Juego casero para aprender inglés desde cero (7 años). Misión 1: los colores de oído. Instrucciones en español.
 
-Некоммерческая фанатская игра. Персонажи принадлежат Marvel; проект не связан с Marvel и Disney. Картинки сгенерированы в ComfyUI.
+Juego de fans sin ánimo de lucro. Los personajes pertenecen a Marvel; el proyecto no está relacionado con Marvel ni con Disney. Imágenes generadas con ComfyUI.
