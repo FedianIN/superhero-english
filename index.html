@@ -78,20 +78,21 @@ let timers=[],stage=0,queue=[],total=0,done=0,target=null,locked=false,missed=fa
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 
-/* Voz: [texto, 'en'|'es'] en orden */
-let voices=[];
-const synth=window.speechSynthesis;
-if(synth){const load=()=>voices=synth.getVoices();load();synth.onvoiceschanged=load}
+/* Voz: archivos MP3 grabados. say([texto, 'en'|'es'], ...) los reproduce en orden.
+   Un solo <audio>: iOS lo deja sonar después del primer toque. */
+const AUDIO={"en|red": "en-red.mp3", "en|Catch the red ball!": "en-catch-the-red-ball.mp3", "en|Yes! red!": "en-yes-red.mp3", "es|rojo": "es-rojo.mp3", "en|blue": "en-blue.mp3", "en|Catch the blue ball!": "en-catch-the-blue-ball.mp3", "en|Yes! blue!": "en-yes-blue.mp3", "es|azul": "es-azul.mp3", "en|yellow": "en-yellow.mp3", "en|Catch the yellow ball!": "en-catch-the-yellow-ball.mp3", "en|Yes! yellow!": "en-yes-yellow.mp3", "es|amarillo": "es-amarillo.mp3", "en|green": "en-green.mp3", "en|Catch the green ball!": "en-catch-the-green-ball.mp3", "en|Yes! green!": "en-yes-green.mp3", "es|verde": "es-verde.mp3", "en|black": "en-black.mp3", "en|Catch the black ball!": "en-catch-the-black-ball.mp3", "en|Yes! black!": "en-yes-black.mp3", "es|negro": "es-negro.mp3", "en|pink": "en-pink.mp3", "en|Catch the pink ball!": "en-catch-the-pink-ball.mp3", "en|Yes! pink!": "en-yes-pink.mp3", "es|rosa": "es-rosa.mp3", "es|Toca cada bola y repite la palabra": "es-toca-cada-bola-y-repite-la-palabra.mp3", "es|Eso es": "es-eso-es.mp3", "es|Busca": "es-busca.mp3", "es|¡Genial! Ahora, tres colores nuevos": "es-genial-ahora-tres-colores-nuevos.mp3", "es|¡Misión cumplida! ¡Eres un héroe de verdad!": "es-mision-cumplida-eres-un-heroe-de-verdad.mp3"};
+const player=new Audio();
+let playlist=[];
+function playNext(){
+  const f=playlist.shift();
+  if(!f)return;
+  player.src="audio/"+f;
+  player.play().catch(()=>{});
+}
+player.onended=playNext;
 function say(...parts){
-  if(!synth)return;
-  synth.cancel();
-  parts.forEach(([text,l])=>{
-    const u=new SpeechSynthesisUtterance(text),lang=l==="es"?"es-ES":"en-US";
-    u.lang=lang;u.rate=l==="es"?1:.75;
-    const v=voices.find(v=>v.lang.replace("_","-")===lang)||voices.find(v=>v.lang.startsWith(l));
-    if(v)u.voice=v;
-    synth.speak(u);
-  });
+  playlist=parts.map(([text,l])=>AUDIO[l+"|"+text]).filter(Boolean);
+  playNext();
 }
 
 function screen(html){timers.forEach(clearTimeout);timers=[];web.innerHTML="";app.className="";app.innerHTML=html}
@@ -170,7 +171,7 @@ function pick(b){
     locked=true;done++;shoot(b);b.classList.add("caught");
     document.getElementById("word").textContent=target.toUpperCase();
     say([`Yes! ${target}!`,"en"]);
-    later(next,1900);
+    later(next,2700);
   }else{
     b.classList.remove("wrong");void b.offsetWidth;b.classList.add("wrong");
     say(["Eso es","es"],[c,"en"],["Busca","es"],[target,"en"]);
