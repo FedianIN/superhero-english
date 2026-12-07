@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Академия супергероев</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%}
+body{font-family:ui-rounded,"Nunito",system-ui,sans-serif;background:linear-gradient(rgba(12,22,55,.55),rgba(12,22,55,.82)),url(city.jpg) center bottom/cover #14224a;color:#fff;overflow:hidden;touch-action:manipulation;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;padding:16px;position:relative;text-align:center}
+h1{font-size:clamp(28px,6vmin,56px);line-height:1.1}
+p{font-size:clamp(18px,3.2vmin,28px);max-width:30em;color:#cfdcff}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+.big{background:#e8282f;color:#fff;font-size:clamp(24px,4.5vmin,40px);font-weight:800;padding:.6em 1.6em;border-radius:99px;box-shadow:0 7px 0 #8e1218}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 #8e1218}
+.hero{width:min(42vmin,360px);aspect-ratio:1;object-fit:cover;flex:none;border:6px solid #fff;border-radius:28px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.team{display:flex;flex-wrap:wrap;justify-content:center;gap:2vmin;max-width:900px}
+.team figure{width:min(21vmin,200px);font-size:clamp(14px,2.4vmin,20px);font-weight:800}
+.team img{width:100%;aspect-ratio:1;border:4px solid #fff;border-radius:18px;display:block;margin-bottom:6px}
+.team .locked img{filter:grayscale(1) brightness(.7)}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:12px;align-items:center;z-index:3}
+.round{width:64px;height:64px;border-radius:50%;background:#fff;color:#14224a;font-size:30px;flex:none;box-shadow:0 4px 0 #8ea0cc}
+.bar{flex:1;height:18px;border-radius:9px;background:#0a1330;overflow:hidden}
+.bar i{display:block;height:100%;background:#ffd23f;transition:width .4s}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:4vmin;width:100%;max-width:900px}
+.orb{width:min(25vmin,200px);height:min(25vmin,200px);border-radius:50%;position:relative;border:5px solid #fff;
+ box-shadow:inset -14px -18px 30px rgba(0,0,0,.35),inset 12px 14px 24px rgba(255,255,255,.35),0 10px 20px rgba(0,0,0,.35)}
+.play .orb{animation:float 2.6s ease-in-out infinite}
+.play .orb:nth-child(2n){animation-delay:-1.3s}
+@keyframes float{50%{transform:translateY(-14px)}}
+.play .orb.caught{animation:caught .7s forwards}
+@keyframes caught{40%{transform:scale(1.25)}100%{transform:scale(1.12)}}
+.play .orb.wrong{animation:shake .45s}
+@keyframes shake{25%{transform:translateX(-14px)}75%{transform:translateX(14px)}}
+.orb.caught::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:
+ repeating-conic-gradient(rgba(255,255,255,.95) 0 1.2deg,transparent 1.2deg 30deg),
+ repeating-radial-gradient(circle,transparent 0 17%,rgba(255,255,255,.85) 17% 18.4%)}
+.orb.heard{outline:8px solid #ffd23f;outline-offset:6px}
+.word{min-height:1.3em;font-size:clamp(34px,8vmin,76px);font-weight:900;letter-spacing:.03em}
+.card{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:clamp(24px,4.5vmin,40px);font-weight:900}
+#web{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#web line{stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:shoot .25s forwards}
+@keyframes shoot{to{stroke-dashoffset:0}}
+.hidden{visibility:hidden}
+.badge{font-size:clamp(24px,5vmin,44px)}
+@media (prefers-reduced-motion:reduce){.play .orb{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<svg id="web"></svg>
+<script>
+const C={red:["#e8282f","красный"],blue:["#1f6bff","синий"],yellow:["#ffd500","жёлтый"],green:["#22b14c","зелёный"],black:["#161616","чёрный"],pink:["#ff6fb5","розовый"]};
+const STAGES=[{fresh:["red","blue","yellow"],pool:["red","blue","yellow"],n:7},
+              {fresh:["green","black","pink"],pool:Object.keys(C),n:10}];
+const app=document.getElementById("app"),web=document.getElementById("web");
+const hero=`<img class="hero" src="spider.jpg" alt="Человек-паук">`;
+const team=`<div class="team">${[["spider","Паук"],["cap","Капитан"],["hulk","Халк"],["iron","Железный"]].map(([f,n],i)=>
+ `<figure class="${i?"locked":""}"><img src="${f}.jpg" alt="${n}"><figcaption>${i?"🔒 скоро":"Миссия 1"}</figcaption></figure>`).join("")}</div>`;
+
+let timers=[],stage=0,queue=[],total=0,done=0,target=null,locked=false,missed=false,stars=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+/* Голос: [текст, 'en'|'ru'] по очереди */
+let voices=[];
+const synth=window.speechSynthesis;
+if(synth){const load=()=>voices=synth.getVoices();load();synth.onvoiceschanged=load}
+function say(...parts){
+  if(!synth)return;
+  synth.cancel();
+  parts.forEach(([text,l])=>{
+    const u=new SpeechSynthesisUtterance(text),lang=l==="ru"?"ru-RU":"en-US";
+    u.lang=lang;u.rate=l==="ru"?1:.75;
+    const v=voices.find(v=>v.lang.replace("_","-")===lang)||voices.find(v=>v.lang.startsWith(l));
+    if(v)u.voice=v;
+    synth.speak(u);
+  });
+}
+
+function screen(html){timers.forEach(clearTimeout);timers=[];web.innerHTML="";app.className="";app.innerHTML=html}
+const on=(id,f)=>document.getElementById(id).onclick=f;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const orb=c=>`<button class="orb" data-c="${c}" style="background:${C[c][0]}" aria-label="${c}"></button>`;
+
+function home(){
+  const won=store("heroEnglish.mission1");
+  screen(`<h1>Академия супергероев</h1>${team}<p>Миссия 1: Паутина. Учим цвета по-английски.</p>
+  ${won?`<div class="badge">🏅 Значок паука получен ${"⭐".repeat(+won)}</div>`:""}
+  <button class="big" id="go">▶ Играть</button>
+  <p style="font-size:16px">Взрослым: включите звук на планшете.</p>`);
+  on("go",()=>{stage=0;stars=3;mistakes=0;learn()});
+}
+let mistakes=0;
+
+function learn(){
+  const f=STAGES[stage].fresh;
+  screen(`<div class="top"><button class="round" id="back" aria-label="Домой">🏠</button></div>
+  <p>Нажми на каждый шар и повтори слово вслух</p>
+  <div class="grid">${f.map(c=>`<div class="card">${orb(c)}<span>${c}</span></div>`).join("")}</div>
+  <button class="big hidden" id="go">🕸 Ловить!</button>`);
+  on("back",home);
+  const heard=new Set();
+  app.querySelectorAll(".orb").forEach(b=>b.onclick=()=>{
+    const c=b.dataset.c;say([c,"en"],[C[c][1],"ru"],[c,"en"]);
+    b.classList.add("heard");heard.add(c);
+    if(heard.size===f.length)document.getElementById("go").classList.remove("hidden");
+  });
+  on("go",quiz);
+  say(["Нажми на каждый шар и повтори слово","ru"]);
+}
+
+function quiz(){
+  const s=STAGES[stage];
+  queue=shuffle(s.fresh);
+  while(queue.length<s.n){
+    const c=shuffle(s.pool).find(c=>c!==queue[queue.length-1]);queue.push(c);
+  }
+  total=queue.length;done=0;next();
+}
+
+function next(){
+  if(!queue.length){
+    if(++stage<STAGES.length){
+      screen(`${hero}<h1>Супер!</h1><p>Паутина стала сильнее. Теперь три новых цвета.</p><button class="big" id="go">Дальше ▶</button>`);
+      on("go",learn);say(["Супер! Теперь три новых цвета","ru"]);return;
+    }
+    return win();
+  }
+  target=queue.shift();locked=false;missed=false;
+  const pool=STAGES[stage].pool;
+  const size=stage===0?(done<2?2:3):(done<3?3:done<6?4:6);
+  const opts=shuffle([target,...shuffle(pool.filter(c=>c!==target)).slice(0,size-1)]);
+  screen(`<div class="top"><button class="round" id="back" aria-label="Домой">🏠</button>
+  <div class="bar"><i style="width:${done/total*100}%"></i></div><button class="round" id="again" aria-label="Повторить">🔊</button></div>
+  <div class="word" id="word">👂</div><div class="grid">${opts.map(orb).join("")}</div>`);
+  app.className="play";
+  on("back",home);
+  const ask=()=>say([`Catch the ${target} ball!`,"en"]);
+  on("again",ask);
+  app.querySelectorAll(".orb").forEach(b=>b.onclick=()=>pick(b));
+  ask();
+}
+
+function shoot(el){
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  web.innerHTML=[0,innerWidth].map(sx=>`<line pathLength="1" x1="${sx}" y1="${innerHeight}" x2="${x}" y2="${y}"/>`).join("");
+}
+
+function pick(b){
+  if(locked)return;
+  const c=b.dataset.c;
+  if(c===target){
+    locked=true;done++;shoot(b);b.classList.add("caught");
+    document.getElementById("word").textContent=target.toUpperCase();
+    say([`Yes! ${target}!`,"en"]);
+    later(next,1900);
+  }else{
+    b.classList.remove("wrong");void b.offsetWidth;b.classList.add("wrong");
+    say(["Это","ru"],[c,"en"],["А найди","ru"],[target,"en"]);
+    if(!missed){missed=true;mistakes++;total++;queue.splice(Math.min(2,queue.length),0,target)}
+  }
+}
+
+function win(){
+  stars=mistakes<=1?3:mistakes<=4?2:1;
+  store("heroEnglish.mission1",Math.max(stars,+store("heroEnglish.mission1")||0));
+  screen(`${hero}<h1>Миссия выполнена!</h1><div class="badge">🏅 ${"⭐".repeat(stars)}</div>
+  <p>Теперь ты знаешь шесть цветов. Нажми на шар и назови его сам, потом проверь себя.</p>
+  <div class="grid" style="gap:2vmin">${Object.keys(C).map(c=>`<button class="orb" data-c="${c}" style="background:${C[c][0]};width:11vmin;height:11vmin" aria-label="${c}"></button>`).join("")}</div>
+  <button class="big" id="go">На главную</button>`);
+  app.querySelectorAll(".orb").forEach(b=>b.onclick=()=>say([b.dataset.c,"en"]));
+  on("go",home);
+  say(["Миссия выполнена! Ты настоящий герой!","ru"]);
+}
+home();
+</script>
+</body>
+</html>
